@@ -143,8 +143,9 @@ Local Development
 
 Clone the repository:
 
-git clone https://github.com/your-username/The-Timid-Mushroom.git
+git clone https://github.com/your-username/Timid-Mushroom.git
 
+https://abirknows.github.io/Timid-Musroom/
 
 Open index.html directly in your browser or run via any local web server (e.g., Live Server in VS Code).
 
