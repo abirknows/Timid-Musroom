@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>The Timid Mushroom — Interactive Forest Installation</title>
+  <meta name="description" content="An interactive digital art installation exploring patience, motion, and trust in a quiet bioluminescent forest.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forestBg: '#07120E',
+            forestDark: '#123524',
+            forestLeaves: '#1F5B3D',
+            forestGlow: '#B8FF8A',
+            forestMagic: '#D6FFC7',
+            forestMoon: '#F4F1D0',
+          },
+          fontFamily: {
+            cinzel: ['Cinzel', 'serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-color: #07120E;
+      --forest-dark: #123524;
+      --forest-leaves: #1F5B3D;
+      --glow-color: #B8FF8A;
+      --magic-color: #D6FFC7;
+      --moon-color: #F4F1D0;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-color);
+      color: #E2E8F0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      cursor: none; /* Custom soft organic cursor */
+    }
+
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Soft organic custom cursor */
+    #custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width 0.3s ease, height 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+      background: rgba(184, 255, 138, 0.15);
+      border: 1.5px solid rgba(184, 255, 138, 0.5);
+      box-shadow: 0 0 14px rgba(184, 255, 138, 0.25);
+      backdrop-filter: blur(2px);
+    }
+
+    #custom-cursor.fast {
+      background: rgba(255, 90, 90, 0.2);
+      border-color: rgba(255, 90, 90, 0.8);
+      box-shadow: 0 0 20px rgba(255, 90, 90, 0.4);
+      width: 18px;
+      height: 18px;
+    }
+
+    #custom-cursor.calm {
+      background: rgba(214, 255, 199, 0.35);
+      border-color: rgba(184, 255, 138, 0.9);
+      box-shadow: 0 0 30px rgba(184, 255, 138, 0.7);
+      width: 36px;
+      height: 36px;
+    }
+
+    /* Audio Unlock Overlay */
+    #audio-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #0d2119 0%, #07120E 100%);
+      transition: opacity 1.2s ease, visibility 1.2s ease;
+    }
+
+    #audio-overlay.hidden-overlay {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Ambient Vignette Overlay */
+    .forest-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      background: radial-gradient(circle at 50% 40%, transparent 35%, rgba(5, 12, 10, 0.8) 100%);
+      transition: background 2s ease;
+    }
+
+    /* Final Moment Narrative Overlay */
+    #narrative-overlay {
+      position: fixed;
+      top: 35%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 30;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 2.5s cubic-bezier(0.16, 1, 0.3, 1);
+      width: 90%;
+      max-width: 650px;
+    }
+
+    #narrative-overlay.visible {
+      opacity: 1;
+    }
+
+    /* Custom Glassmorphism UI */
+    .glass-panel {
+      background: rgba(18, 53, 36, 0.4);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(184, 255, 138, 0.2);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    /* Pulse Glow Keyframes */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.4; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.06); }
+    }
+
+    .pulse-glow {
+      animation: pulseGlow 4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-forestBg text-slate-100 overflow-hidden select-none">
+
+  <!-- Custom Pointer -->
+  <div id="custom-cursor"></div>
+
+  <!-- Main Rendering Canvas -->
+  <canvas id="forestCanvas"></canvas>
+
+  <!-- Ambient Cinematic Vignette -->
+  <div class="forest-vignette" id="vignetteLayer"></div>
+
+  <!-- Audio Context & Experience Entry Overlay -->
+  <div id="audio-overlay">
+    <div class="text-center p-8 max-w-lg mx-4 rounded-2xl glass-panel relative overflow-hidden">
+      <div class="absolute -top-10 -left-10 w-32 h-32 bg-forestGlow/10 rounded-full blur-2xl"></div>
+      <div class="absolute -bottom-10 -right-10 w-32 h-32 bg-forestMagic/10 rounded-full blur-2xl"></div>
+      
+      <div class="inline-block p-4 rounded-full bg-forestDark/50 border border-forestGlow/30 mb-6 text-forestGlow pulse-glow">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+        </svg>
+      </div>
+
+      <h1 class="font-cinzel text-3xl md:text-4xl text-forestMagic tracking-wider mb-2 font-semibold">The Timid Mushroom</h1>
+      
+      
+      <p class="text-slate-300 text-sm md:text-base leading-relaxed mb-8 font-light italic">
+        "Move your cursor gently across the forest floor. Fast motion will startle the mushrooms back into hiding."
+      </p>
+
+      <button id="enter-btn" class="w-full py-3.5 px-8 rounded-xl bg-gradient-to-r from-forestDark to-forestLeaves border border-forestGlow/40 text-forestMagic font-medium text-sm tracking-wide hover:border-forestGlow transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 shadow-lg shadow-forestDark/50 cursor-pointer">
+        Step Into the Quiet Forest
+      </button>
+
+      <p class="text-xs text-slate-400 mt-4 font-light">
+        Touch or move gently. Press <kbd class="px-1.5 py-0.5 text-[10px] bg-slate-800 rounded border border-slate-700">D</kbd> for Dev Panel.
+      </p>
+    </div>
+  </div>
+
+  <!-- Narrative Final Moment Overlay -->
+  <div id="narrative-overlay" class="pointer-events-none">
+    <div class="glass-panel p-8 md:p-10 rounded-2xl border border-forestGlow/30 text-center shadow-2xl">
+      <p class="font-cinzel text-2xl md:text-3xl text-forestMagic mb-4 leading-relaxed font-medium">
+        "The forest trusts those who move with patience."
+      </p>
+      <div class="h-0.5 w-24 bg-gradient-to-r from-transparent via-forestGlow/60 to-transparent mx-auto my-4"></div>
+      <p class="text-xs tracking-widest uppercase text-forestGlow/80">Full Canopy Harmony Achieved</p>
+    </div>
+  </div>
+
+  <!-- Minimal Ambient Header Controls -->
+  <header class="fixed top-0 left-0 right-0 p-6 z-20 flex justify-between items-center pointer-events-none">
+    <div class="pointer-events-auto flex items-center space-x-3">
+      <div class="w-2.5 h-2.5 rounded-full bg-forestGlow animate-pulse"></div>
+      <span class="font-cinzel text-sm text-forestMagic tracking-widest uppercase font-semibold hidden sm:inline">The Timid Mushroom</span>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="pointer-events-auto flex items-center space-x-2.5">
+      <!-- Audio Mute Toggle -->
+      <button id="audio-toggle-btn" title="Toggle Sound" class="p-2.5 rounded-full glass-panel text-slate-300 hover:text-forestGlow hover:border-forestGlow/50 transition-all duration-300 cursor-pointer">
+        <svg id="audio-icon-on" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+        </svg>
+        <svg id="audio-icon-off" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+        </svg>
+      </button>
+
+      <!-- README / Documentation Modal Button -->
+      <button id="readme-btn" title="Project Documentation & Metaphor" class="p-2.5 rounded-full glass-panel text-slate-300 hover:text-forestGlow hover:border-forestGlow/50 transition-all duration-300 cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+      </button>
+
+      <!-- Developer Debug Panel Toggle -->
+      <button id="debug-toggle-btn" title="Toggle Developer Panel (D)" class="p-2.5 rounded-full glass-panel text-slate-300 hover:text-forestGlow hover:border-forestGlow/50 transition-all duration-300 cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Forest State HUD Bar (Bottom Ambient Indicator) -->
+  <div class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-20 pointer-events-none">
+    <div class="glass-panel px-6 py-2.5 rounded-full flex items-center space-x-6 text-xs border border-forestGlow/20">
+      <div class="flex items-center space-x-2">
+        <span class="text-slate-400">Emotion:</span>
+        <span id="hud-emotion" class="font-semibold text-forestGlow tracking-wider uppercase">Afraid</span>
+      </div>
+      <div class="h-3 w-px bg-slate-700"></div>
+      <div class="flex items-center space-x-2">
+        <span class="text-slate-400">Stage:</span>
+        <span id="hud-stage" class="font-semibold text-forestMagic">0 / 6</span>
+      </div>
+      <div class="h-3 w-px bg-slate-700"></div>
+      <!-- Progress Bar -->
+      <div class="w-20 bg-slate-900/80 rounded-full h-1.5 overflow-hidden border border-slate-700/50">
+        <div id="hud-progress-bar" class="bg-gradient-to-r from-forestDark to-forestGlow h-full w-0 transition-all duration-300"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Developer Debug Panel (Toggleable via 'D') -->
+  <div id="debug-panel" class="fixed top-20 right-6 z-40 w-80 glass-panel rounded-2xl p-5 font-mono text-xs text-slate-300 shadow-2xl border border-forestGlow/30 hidden">
+    <div class="flex justify-between items-center border-b border-slate-700/60 pb-3 mb-4">
+      <div class="flex items-center space-x-2">
+        <div class="w-2 h-2 rounded-full bg-forestGlow"></div>
+        <h3 class="font-semibold tracking-wider text-forestMagic uppercase text-[11px]">Interaction Debugger</h3>
+      </div>
+      <span class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">Press 'D'</span>
+    </div>
+
+    <div class="space-y-2.5">
+      <div class="flex justify-between">
+        <span class="text-slate-400">FPS:</span>
+        <span id="debug-fps" class="text-forestGlow font-bold">60</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-400">Mouse Velocity:</span>
+        <span id="debug-speed" class="text-slate-100">0.00 px/ms</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-400">Calm Threshold:</span>
+        <span id="debug-threshold" class="text-slate-400">&lt; 0.42 px/ms</span>
+      </div>
+      
+      <!-- Velocity Visualizer Bar -->
+      <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
+        <div id="debug-speed-bar" class="h-full bg-red-500 w-0 transition-all duration-75"></div>
+      </div>
+
+      <div class="flex justify-between pt-1">
+        <span class="text-slate-400">Cooldown Timer:</span>
+        <span id="debug-cooldown" class="text-amber-400">2.00s</span>
+      </div>
+
+      <div class="flex justify-between">
+        <span class="text-slate-400">Forest Emotion:</span>
+        <span id="debug-emotion" class="text-forestGlow font-semibold">Afraid</span>
+      </div>
+
+      <div class="flex justify-between">
+        <span class="text-slate-400">Growth Stage:</span>
+        <span id="debug-stage" class="text-slate-200">0 / 6</span>
+      </div>
+
+      <div class="flex justify-between">
+        <span class="text-slate-400">Visible Mushrooms:</span>
+        <span id="debug-mushrooms" class="text-slate-200">0</span>
+      </div>
+
+      <div class="flex justify-between">
+        <span class="text-slate-400">Active Spores:</span>
+        <span id="debug-particles" class="text-slate-200">0</span>
+      </div>
+    </div>
+
+    <!-- Quick Manual Testing Tools -->
+    <div class="mt-4 pt-3 border-t border-slate-700/60 flex space-x-2">
+      <button id="debug-reset-btn" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-[11px] text-slate-300 transition-colors border border-slate-700">Clear All</button>
+      <button id="debug-step-btn" class="flex-1 py-1.5 bg-forestDark/80 hover:bg-forestDark rounded text-[11px] text-forestMagic transition-colors border border-forestGlow/30">+1 Stage</button>
+    </div>
+  </div>
+
+  <!-- README Modal -->
+  <div id="readme-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300">
+    <div class="glass-panel w-full max-w-3xl max-h-[85vh] rounded-2xl p-6 md:p-8 overflow-y-auto text-slate-300 border border-forestGlow/30 shadow-2xl relative">
+      
+      <button id="readme-close" class="absolute top-6 right-6 text-slate-400 hover:text-white p-2 rounded-full hover:bg-slate-800 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+
+      <div class="prose prose-invert max-w-none">
+        <h1 class="font-cinzel text-2xl md:text-3xl text-forestMagic font-bold mb-2">The Timid Mushroom</h1>
+        <p class="text-xs uppercase tracking-widest text-forestGlow mb-6">Interactive Web Art Installation — Documentation</p>
+
+        <h2 class="text-lg text-forestMagic font-semibold mt-6 mb-2 border-b border-slate-700 pb-1">Metaphor & Design Intent</h2>
+        <p class="text-sm leading-relaxed mb-4 text-slate-300">
+          <em>"When I move my mouse gently, the mushrooms slowly emerge from the forest floor—like real woodland life becoming active when it no longer senses danger."</em>
+        </p>
+        <p class="text-sm leading-relaxed mb-4">
+          In contrast to conventional digital interfaces that demand high speed and fast clicks, <strong>The Timid Mushroom</strong> explores <em>calm computing</em>. The forest floor reacts dynamically: moving gently encourages mushrooms to sprout across the whole screen, while sudden mouse movements startle them, causing them to timidly shrink and disappear back into the earth.
+        </p>
+
+        <h2 class="text-lg text-forestMagic font-semibold mt-6 mb-2 border-b border-slate-700 pb-1">Interaction Features</h2>
+        <ul class="list-disc list-inside text-sm space-y-1.5 mb-4 text-slate-300">
+          <li><strong>Disappearance / Retraction Physics:</strong> Rapid mouse movement or brushing past mushrooms triggers fear, forcing them to shrink down and hide.</li>
+          <li><strong>Whole-Area Canvas Spawning:</strong> Mushrooms bloom dynamically across the full width and multiple depth layers of the forest.</li>
+          <li><strong>Auto-Reset Ecosystem:</strong> Once Stage 6 harmony is achieved, the forest automatically resets after 8 seconds to allow new visitors to experience the cycle naturally.</li>
+          <li><strong>Audio Synthesizer:</strong> Procedural sound effects for wind, crickets, owls, mushroom growth, and harmonic piano chords.</li>
+        </ul>
+
+        <div class="mt-8 pt-4 border-t border-slate-700/60 flex justify-between items-center text-xs text-slate-400">
+          <span>License: MIT</span>
+          <span>Created for University Interaction Design Portfolio</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ===================================================================
+     * THE TIMID MUSHROOM — ENGINE CORE & AUDIO SYNTHESIZER
+     * =================================================================== */
+
+    // System Configuration Constants
+    const CONFIG = {
+      CALM_SPEED_THRESHOLD: 0.42, // px/ms threshold for calm motion
+      FAST_SPEED_THRESHOLD: 0.55, // px/ms threshold for abrupt fear
+      CALM_COOLDOWN_TIME: 2000,   // ms required calm state before progression tick
+      RETRACT_RADIUS: 160,        // Proximity distance to trigger timid retraction on fast movement
+      MAX_SPORES: 140,            // Floating particle cap for performance
+      BG_COLOR: '#07120E',
+      FOREST_COLOR: '#123524',
+      GLOW_COLOR: '#B8FF8A',
+      MAGIC_COLOR: '#D6FFC7',
+      MOON_COLOR: '#F4F1D0'
+    };
+
+    /* ===================================================================
+     * 1. PROCEDURAL AUDIO SYNTHESIZER (Web Audio API)
+     * Self-contained soundscapes without external audio asset dependencies
+     * =================================================================== */
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.isMuted = false;
+        this.isInitialized = false;
+
+        this.masterGain = null;
+        this.windGain = null;
+        this.cricketGain = null;
+
+        this.pianoNotes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+        this.lastPianoTime = 0;
+        this.lastRetractSoundTime = 0;
+      }
+
+      init() {
+        if (this.isInitialized) return;
+        
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(0.7, this.ctx.currentTime);
+          this.masterGain.connect(this.ctx.destination);
+
+          this.createWindSynth();
+          this.createCricketSynth();
+
+          this.isInitialized = true;
+          this.triggerOwlHoot();
+        } catch (e) {
+          console.warn('Web Audio API initialized with fallback:', e);
+        }
+      }
+
+      createWindSynth() {
+        if (!this.ctx) return;
+
+        const bufferSize = this.ctx.sampleRate * 3;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          output[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+          output[i] *= 0.05;
+          b6 = white * 0.115926;
+        }
+
+        const whiteNoise = this.ctx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+        whiteNoise.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(220, this.ctx.currentTime);
+
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+
+        whiteNoise.connect(filter);
+        filter.connect(this.windGain);
+        this.windGain.connect(this.masterGain);
+
+        whiteNoise.start();
+
+        setInterval(() => {
+          if (!this.ctx || this.isMuted) return;
+          const targetFreq = 180 + Math.random() * 150;
+          filter.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 3.0);
+        }, 4000);
+      }
+
+      createCricketSynth() {
+        if (!this.ctx) return;
+
+        this.cricketGain = this.ctx.createGain();
+        this.cricketGain.gain.setValueAtTime(0.03, this.ctx.currentTime);
+        this.cricketGain.connect(this.masterGain);
+
+        setInterval(() => {
+          if (!this.ctx || this.isMuted || Math.random() > 0.6) return;
+          
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(4500 + Math.random() * 800, this.ctx.currentTime);
+
+          gain.gain.setValueAtTime(0, this.ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.02, this.ctx.currentTime + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.2);
+
+          osc.connect(gain);
+          gain.connect(this.cricketGain);
+
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.25);
+        }, 1200);
+      }
+
+      triggerOwlHoot() {
+        if (!this.ctx || this.isMuted) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        const now = this.ctx.currentTime;
+
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 0.4);
+        
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.05, now + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(now);
+        osc.stop(now + 0.55);
+
+        setTimeout(() => this.triggerOwlHoot(), 15000 + Math.random() * 20000);
+      }
+
+      playMushroomSproutSound(stage) {
+        if (!this.ctx || this.isMuted) return;
+
+        const now = this.ctx.currentTime;
+        const baseFreq = 220 + stage * 45;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.8);
+
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(now);
+        osc.stop(now + 1.25);
+      }
+
+      // Soft sound effect when mushrooms retreat in fear
+      playRetractSound() {
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastRetractSoundTime < 0.6) return;
+        this.lastRetractSoundTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(120, now + 0.35);
+
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      playResetChime() {
+        if (!this.ctx || this.isMuted) return;
+        const now = this.ctx.currentTime;
+
+        const notes = [440, 350, 260];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+
+          gain.gain.setValueAtTime(0, now + idx * 0.1);
+          gain.gain.linearRampToValueAtTime(0.05, now + idx * 0.1 + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.1 + 0.6);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(now + idx * 0.1);
+          osc.stop(now + idx * 0.1 + 0.65);
+        });
+      }
+
+      playPianoNote() {
+        if (!this.ctx || this.isMuted) return;
+
+        const now = this.ctx.currentTime;
+        if (now - this.lastPianoTime < 1.2) return;
+        this.lastPianoTime = now;
+
+        const note = this.pianoNotes[Math.floor(Math.random() * this.pianoNotes.length)];
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(note, now);
+
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.06, now + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.5);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(now);
+        osc.stop(now + 3.6);
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.7, this.ctx.currentTime, 0.1);
+        }
+        return this.isMuted;
+      }
+    }
+
+    const audio = new AudioEngine();
+
+    /* ===================================================================
+     * 2. SIGNAL PROCESSING & INTERACTION ENGINE
+     * =================================================================== */
+    class InteractionTracker {
+      constructor() {
+        this.x = window.innerWidth / 2;
+        this.y = window.innerHeight / 2;
+        this.prevX = this.x;
+        this.prevY = this.y;
+        this.lastTime = performance.now();
+
+        this.velocity = 0; // px/ms smoothed
+        this.isCalm = false;
+        this.calmStartTime = null;
+        this.calmProgress = 0; // 0.0 to 1.0
+
+        this.forestEmotion = 'Afraid'; // Afraid, Watching, Curious, Comfortable, Trusting
+        this.growthStage = 0; // 0 to 6
+        this.stageTimer = 0;
+        this.autoResetTimeout = null;
+
+        this.setupListeners();
+      }
+
+      setupListeners() {
+        const updatePos = (clientX, clientY) => {
+          const now = performance.now();
+          const dt = Math.max(1, now - this.lastTime);
+
+          const dx = clientX - this.prevX;
+          const dy = clientY - this.prevY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          const instantSpeed = dist / dt; // px/ms
+          this.velocity = this.velocity * 0.75 + instantSpeed * 0.25;
+
+          this.prevX = this.x;
+          this.prevY = this.y;
+          this.x = clientX;
+          this.y = clientY;
+          this.lastTime = now;
+        };
+
+        window.addEventListener('mousemove', (e) => updatePos(e.clientX, e.clientY));
+        window.addEventListener('touchmove', (e) => {
+          if (e.touches.length > 0) updatePos(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+      }
+
+      resetForest() {
+        if (this.autoResetTimeout) {
+          clearTimeout(this.autoResetTimeout);
+          this.autoResetTimeout = null;
+        }
+        this.growthStage = 0;
+        this.stageTimer = 0;
+        this.calmStartTime = null;
+        this.calmProgress = 0;
+        this.forestEmotion = 'Afraid';
+        audio.playResetChime();
+      }
+
+      update(dt) {
+        const now = performance.now();
+        if (now - this.lastTime > 50) {
+          this.velocity *= 0.85;
+        }
+
+        // Threshold Processing
+        if (this.velocity < CONFIG.CALM_SPEED_THRESHOLD) {
+          if (!this.calmStartTime) this.calmStartTime = now;
+          const elapsed = now - this.calmStartTime;
+          this.calmProgress = Math.min(1.0, elapsed / CONFIG.CALM_COOLDOWN_TIME);
+
+          if (this.calmProgress >= 1.0) {
+            this.isCalm = true;
+            this.advanceTrust(dt);
+          }
+        } else {
+          this.calmStartTime = null;
+          this.calmProgress = Math.max(0, this.calmProgress - dt * 0.002);
+          this.isCalm = false;
+
+          if (this.velocity > CONFIG.FAST_SPEED_THRESHOLD) {
+            this.forestEmotion = 'Afraid';
+          }
+        }
+
+        this.updateEmotionState();
+      }
+
+      advanceTrust(dt) {
+        this.stageTimer += dt;
+
+        if (this.stageTimer >= 3200) {
+          this.stageTimer = 0;
+          if (this.growthStage < 6) {
+            this.growthStage++;
+            audio.playMushroomSproutSound(this.growthStage);
+
+            if (this.growthStage === 6) {
+              const overlay = document.getElementById('narrative-overlay');
+              if (overlay) overlay.classList.add('visible');
+
+              // Automatically reset after 8 seconds of full stage harmony
+              if (this.autoResetTimeout) clearTimeout(this.autoResetTimeout);
+              this.autoResetTimeout = setTimeout(() => {
+                if (overlay) overlay.classList.remove('visible');
+                this.resetForest();
+              }, 8000);
+            }
+          }
+        }
+
+        if (this.growthStage >= 4) {
+          audio.playPianoNote();
+        }
+      }
+
+      updateEmotionState() {
+        if (!this.isCalm) {
+          if (this.growthStage === 0) this.forestEmotion = 'Afraid';
+          else this.forestEmotion = 'Watching';
+        } else {
+          if (this.growthStage === 0) this.forestEmotion = 'Watching';
+          else if (this.growthStage <= 2) this.forestEmotion = 'Curious';
+          else if (this.growthStage <= 4) this.forestEmotion = 'Comfortable';
+          else this.forestEmotion = 'Trusting';
+        }
+      }
+    }
+
+    const interaction = new InteractionTracker();
+
+    /* ===================================================================
+     * 3. SPORE & LIGHT PARTICLE ENGINE
+     * =================================================================== */
+    class ParticleEngine {
+      constructor() {
+        this.particles = [];
+        this.cursorTrails = [];
+      }
+
+      init(width, height) {
+        this.particles = [];
+        for (let i = 0; i < CONFIG.MAX_SPORES; i++) {
+          this.particles.push(this.createParticle(width, height, true));
+        }
+      }
+
+      createParticle(width, height, randomY = false) {
+        return {
+          x: Math.random() * width,
+          y: randomY ? Math.random() * height : height + 10,
+          radius: Math.random() * 2.8 + 0.8,
+          alpha: Math.random() * 0.7 + 0.2,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -(Math.random() * 0.45 + 0.15),
+          pulseSpeed: Math.random() * 0.03 + 0.01,
+          pulseAngle: Math.random() * Math.PI * 2,
+          isGold: Math.random() > 0.65
+        };
+      }
+
+      addCursorTrail(x, y) {
+        if (this.cursorTrails.length > 25) this.cursorTrails.shift();
+        this.cursorTrails.push({
+          x: x + (Math.random() - 0.5) * 12,
+          y: y + (Math.random() - 0.5) * 12,
+          radius: Math.random() * 2.5 + 1,
+          alpha: 0.8,
+          life: 1.0
+        });
+      }
+
+      update(width, height, dt) {
+        for (let p of this.particles) {
+          p.x += p.vx + Math.sin(p.pulseAngle) * 0.25;
+          p.y += p.vy;
+          p.pulseAngle += p.pulseSpeed;
+
+          // Gently attract floating firefly spores to calm mouse
+          if (interaction.isCalm) {
+            const dx = interaction.x - p.x;
+            const dy = interaction.y - p.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 180 && dist > 10) {
+              p.x += (dx / dist) * 0.2;
+              p.y += (dy / dist) * 0.2;
+            }
+          }
+
+          if (p.y < -20 || p.x < -20 || p.x > width + 20) {
+            Object.assign(p, this.createParticle(width, height, false));
+          }
+        }
+
+        // Update cursor light trails
+        if (interaction.isCalm) {
+          this.addCursorTrail(interaction.x, interaction.y);
+        }
+
+        for (let i = this.cursorTrails.length - 1; i >= 0; i--) {
+          const t = this.cursorTrails[i];
+          t.life -= dt * 0.0018;
+          t.alpha = t.life;
+          if (t.life <= 0) this.cursorTrails.splice(i, 1);
+        }
+      }
+
+      draw(ctx) {
+        ctx.save();
+        
+        // Draw Spores
+        for (let p of this.particles) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+
+          const glowColor = p.isGold ? '255, 230, 140' : '184, 255, 138';
+          const alphaMultiplier = 0.5 + Math.sin(p.pulseAngle) * 0.4;
+
+          ctx.fillStyle = `rgba(${glowColor}, ${p.alpha * alphaMultiplier})`;
+          ctx.shadowColor = `rgba(${glowColor}, 0.8)`;
+          ctx.shadowBlur = p.radius * 4;
+          ctx.fill();
+        }
+
+        // Draw Cursor Gentle Motion Trails
+        for (let t of this.cursorTrails) {
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(214, 255, 199, ${t.alpha * 0.6})`;
+          ctx.shadowColor = 'rgba(184, 255, 138, 0.8)';
+          ctx.shadowBlur = 8;
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    const particleEngine = new ParticleEngine();
+
+    /* ===================================================================
+     * 4. MUSHROOM SYSTEM (Whole-Area Spawning & Timid Retraction Physics)
+     * =================================================================== */
+    class Mushroom {
+      constructor(x, y, scale = 1.0, type = 'round', depthLayer = 'mid') {
+        this.x = x;
+        this.y = y;
+        this.targetScale = scale;
+        this.type = type;
+        this.depthLayer = depthLayer; // 'bg', 'mid', 'fg'
+
+        // Growth Scale Factors (0.0 = Hidden in dirt, 1.0 = Fully Emerged)
+        this.growthFactor = 0; // Dynamic Master Height Scaling multiplier
+        this.bulgeProgress = 0;
+        this.stemProgress = 0;
+        this.capProgress = 0;
+        this.glowProgress = 0;
+
+        this.tilt = 0;
+        this.pulseAngle = Math.random() * Math.PI * 2;
+        this.isRetracted = false;
+      }
+
+      update(dt, isCalm, currentStage, targetStageIndex) {
+        this.pulseAngle += 0.02;
+
+        const isUnlocked = currentStage >= targetStageIndex;
+
+        // Distance to pointer
+        const dx = this.x - interaction.x;
+        const dy = (this.y - 40) - interaction.y;
+        const distToPointer = Math.sqrt(dx * dx + dy * dy);
+
+        // FEATURE: Fast mouse movement or rushing near mushroom causes TIMID RETRACTION (Disappearance!)
+        const isFastNearby = interaction.velocity > CONFIG.FAST_SPEED_THRESHOLD && distToPointer < CONFIG.RETRACT_RADIUS;
+
+        if (isFastNearby) {
+          this.isRetracted = true;
+          audio.playRetractSound();
+        } else if (isCalm && distToPointer > 60) {
+          // Slowly regain courage when user is calm
+          this.isRetracted = false;
+        }
+
+        // Growth & Shrink Engine
+        if (isUnlocked && !this.isRetracted) {
+          // Emerge / Bloom
+          if (this.growthFactor < 1.0) this.growthFactor = Math.min(1.0, this.growthFactor + dt * 0.001);
+          if (this.bulgeProgress < 1) this.bulgeProgress += dt * 0.0015;
+          else if (this.stemProgress < 1) this.stemProgress += dt * 0.0012;
+          else if (this.capProgress < 1) this.capProgress += dt * 0.0016;
+          else if (this.glowProgress < 1) this.glowProgress += dt * 0.0018;
+        } else {
+          // Retract / Disappear into earth timidly when frightened or locked!
+          if (this.growthFactor > 0) {
+            this.growthFactor = Math.max(0, this.growthFactor - dt * 0.0025); // Fast timid retreat
+          }
+          if (this.growthFactor <= 0.05) {
+            this.bulgeProgress = Math.max(0, this.bulgeProgress - dt * 0.003);
+            this.stemProgress = Math.max(0, this.stemProgress - dt * 0.003);
+            this.capProgress = Math.max(0, this.capProgress - dt * 0.003);
+            this.glowProgress = Math.max(0, this.glowProgress - dt * 0.003);
+          }
+        }
+
+        // Pointer proximity sway physics
+        if (distToPointer < 150) {
+          const targetTilt = (dx / 150) * 0.22;
+          this.tilt += (targetTilt - this.tilt) * 0.1;
+        } else {
+          this.tilt *= 0.92;
+        }
+      }
+
+      draw(ctx) {
+        if (this.growthFactor <= 0.01) return; // Completely hidden beneath earth
+
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.tilt);
+
+        // Apply Layer Depth Opacity
+        if (this.depthLayer === 'bg') ctx.globalAlpha = 0.6;
+        else if (this.depthLayer === 'fg') ctx.globalAlpha = 1.0;
+        else ctx.globalAlpha = 0.9;
+
+        const currentScale = this.targetScale * this.growthFactor;
+
+        // 1. Draw Ground Bulge Mounds
+        if (this.bulgeProgress > 0) {
+          ctx.beginPath();
+          ctx.ellipse(0, 5, 26 * currentScale * this.bulgeProgress, 9 * currentScale * this.bulgeProgress, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#123524';
+          ctx.fill();
+        }
+
+        // 2. Stem Growth
+        const maxStemHeight = (this.type === 'tall' ? 95 : this.type === 'ancient' ? 145 : 58) * currentScale;
+        const stemH = maxStemHeight * this.stemProgress;
+        const stemWidth = (this.type === 'ancient' ? 18 : 8) * currentScale;
+
+        if (this.stemProgress > 0 && stemH > 2) {
+          ctx.beginPath();
+          ctx.moveTo(-stemWidth / 2, 0);
+          ctx.quadraticCurveTo(0, -stemH / 2, -stemWidth / 4, -stemH);
+          ctx.lineTo(stemWidth / 4, -stemH);
+          ctx.quadraticCurveTo(0, -stemH / 2, stemWidth / 2, 0);
+          ctx.closePath();
+
+          const stemGrad = ctx.createLinearGradient(0, 0, 0, -stemH);
+          stemGrad.addColorStop(0, '#0d2419');
+          stemGrad.addColorStop(1, '#D6FFC7');
+          ctx.fillStyle = stemGrad;
+          ctx.fill();
+        }
+
+        // 3. Cap & Glow
+        if (this.capProgress > 0 && stemH > 2) {
+          ctx.save();
+          ctx.translate(0, -stemH);
+
+          const capRadius = (this.type === 'wide' || this.type === 'ancient' ? 48 : 28) * currentScale * this.capProgress;
+          const capHeight = (this.type === 'round' ? 34 : 22) * currentScale * this.capProgress;
+
+          if (this.glowProgress > 0) {
+            const glowIntensity = (0.5 + Math.sin(this.pulseAngle) * 0.25) * this.glowProgress;
+            ctx.shadowColor = this.type === 'ancient' ? '#FFE885' : '#B8FF8A';
+            ctx.shadowBlur = 35 * glowIntensity * currentScale;
+          }
+
+          // Cap Geometry
+          ctx.beginPath();
+          ctx.arc(0, 0, capRadius, Math.PI, 0, false);
+          ctx.quadraticCurveTo(0, -capHeight * 1.35, -capRadius, 0);
+          ctx.closePath();
+
+          const capGrad = ctx.createRadialGradient(0, -capHeight / 2, 2, 0, 0, capRadius);
+          if (this.type === 'ancient') {
+            capGrad.addColorStop(0, '#FFF6C7');
+            capGrad.addColorStop(0.6, '#B8FF8A');
+            capGrad.addColorStop(1, '#1F5B3D');
+          } else {
+            capGrad.addColorStop(0, '#D6FFC7');
+            capGrad.addColorStop(0.7, '#1F5B3D');
+            capGrad.addColorStop(1, '#0c2419');
+          }
+
+          ctx.fillStyle = capGrad;
+          ctx.fill();
+
+          // Cap Speckles
+          ctx.fillStyle = 'rgba(244, 241, 208, 0.7)';
+          for (let i = -2; i <= 2; i++) {
+            if (i === 0) continue;
+            ctx.beginPath();
+            ctx.arc(i * (capRadius * 0.3), -capHeight * 0.4, 2.5 * currentScale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    /* ===================================================================
+     * 5. SCENE & ENVIRONMENT RENDERER (Full-Width Coverage)
+     * =================================================================== */
+    class SceneRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.width = 0;
+        this.height = 0;
+
+        this.mushrooms = [];
+        this.grassBlades = [];
+        this.stars = [];
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+      }
+
+      resize() {
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+        this.canvas.width = this.width;
+        this.canvas.height = this.height;
+
+        particleEngine.init(this.width, this.height);
+        this.initEnvironment();
+        this.generateWholeAreaMushroomColony();
+      }
+
+      initEnvironment() {
+        this.stars = [];
+        for (let i = 0; i < 110; i++) {
+          this.stars.push({
+            x: Math.random() * this.width,
+            y: Math.random() * (this.height * 0.5),
+            size: Math.random() * 1.5 + 0.5,
+            alpha: Math.random()
+          });
+        }
+
+        this.grassBlades = [];
+        const numBlades = Math.floor(this.width / 10);
+        for (let i = 0; i < numBlades; i++) {
+          this.grassBlades.push({
+            x: i * 10 + Math.random() * 5,
+            height: Math.random() * 45 + 25,
+            swayOffset: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      // Populate mushrooms across the ENTIRE width of the screen floor
+      generateWholeAreaMushroomColony() {
+        const groundY = this.height - 60;
+        this.mushrooms = [];
+
+        const types = ['small', 'tall', 'round', 'curved', 'wide'];
+        const numCols = Math.max(12, Math.floor(this.width / 90));
+
+        // Generate mushrooms across full screen width (0% to 100% X)
+        for (let i = 0; i < numCols; i++) {
+          const xPct = (i + 0.5) / numCols;
+          const x = this.width * xPct + (Math.random() - 0.5) * 40;
+          
+          // Background Layer Mushroom
+          if (Math.random() > 0.3) {
+            const type = types[Math.floor(Math.random() * types.length)];
+            const stageIndex = Math.min(5, Math.floor(Math.random() * 4) + 2);
+            this.mushrooms.push(new Mushroom(x - 20, groundY - 12, 0.65 + Math.random() * 0.2, type, 'bg'));
+            this.mushrooms[this.mushrooms.length - 1].stageUnlock = stageIndex;
+          }
+
+          // Main Midground Layer Mushroom
+          const type = types[Math.floor(Math.random() * types.length)];
+          const stageIndex = i === Math.floor(numCols / 2) ? 1 : (i % 5) + 1;
+          const isAncient = (i === Math.floor(numCols / 2));
+
+          if (isAncient) {
+            // Stage 5 Ancient Central Mushroom
+            const m = new Mushroom(this.width / 2, groundY - 10, 1.7, 'ancient', 'fg');
+            m.stageUnlock = 5;
+            this.mushrooms.push(m);
+          } else {
+            const m = new Mushroom(x, groundY + (Math.random() * 15), 0.8 + Math.random() * 0.35, type, 'mid');
+            m.stageUnlock = stageIndex;
+            this.mushrooms.push(m);
+          }
+        }
+      }
+
+      render(dt) {
+        // Deep Forest Gradient Background
+        const bgGrad = this.ctx.createLinearGradient(0, 0, 0, this.height);
+        if (interaction.growthStage === 6) {
+          bgGrad.addColorStop(0, '#0c2219');
+          bgGrad.addColorStop(1, '#1b4a32');
+        } else {
+          bgGrad.addColorStop(0, '#07120E');
+          bgGrad.addColorStop(1, '#0e261a');
+        }
+        this.ctx.fillStyle = bgGrad;
+        this.ctx.fillRect(0, 0, this.width, this.height);
+
+        this.drawMoon();
+        this.drawStars();
+        this.drawForestCanopy();
+        this.drawGround();
+
+        // Sort & Draw Layered Mushrooms across the entire area
+        this.mushrooms.forEach((m) => {
+          m.update(dt, interaction.isCalm, interaction.growthStage, m.stageUnlock || 1);
+          m.draw(this.ctx);
+        });
+
+        this.drawGrass();
+
+        particleEngine.update(this.width, this.height, dt);
+        particleEngine.draw(this.ctx);
+      }
+
+      drawMoon() {
+        const moonX = this.width * 0.78;
+        const moonY = this.height * 0.22;
+        const radius = 48;
+
+        this.ctx.save();
+        const haloGrad = this.ctx.createRadialGradient(moonX, moonY, radius * 0.5, moonX, moonY, radius * 4);
+        haloGrad.addColorStop(0, 'rgba(244, 241, 208, 0.22)');
+        haloGrad.addColorStop(1, 'rgba(244, 241, 208, 0)');
+        this.ctx.fillStyle = haloGrad;
+        this.ctx.beginPath();
+        this.ctx.arc(moonX, moonY, radius * 4, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        this.ctx.beginPath();
+        this.ctx.arc(moonX, moonY, radius, 0, Math.PI * 2);
+        this.ctx.fillStyle = '#F4F1D0';
+        this.ctx.shadowColor = 'rgba(244, 241, 208, 0.8)';
+        this.ctx.shadowBlur = 25;
+        this.ctx.fill();
+        this.ctx.restore();
+      }
+
+      drawStars() {
+        this.ctx.save();
+        for (let s of this.stars) {
+          s.alpha += (Math.random() - 0.5) * 0.02;
+          s.alpha = Math.max(0.1, Math.min(0.9, s.alpha));
+          this.ctx.fillStyle = `rgba(244, 241, 208, ${s.alpha})`;
+          this.ctx.beginPath();
+          this.ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+          this.ctx.fill();
+        }
+        this.ctx.restore();
+      }
+
+      drawForestCanopy() {
+        this.ctx.save();
+        this.ctx.fillStyle = '#0a1d14';
+        const offsetX = (interaction.x - this.width / 2) * 0.02;
+
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, this.height);
+
+        for (let x = -50; x < this.width + 50; x += 80) {
+          const treeH = 180 + Math.sin(x * 0.01) * 60;
+          this.ctx.lineTo(x + offsetX, this.height - treeH);
+          this.ctx.lineTo(x + 40 + offsetX, this.height - treeH - 50);
+          this.ctx.lineTo(x + 80 + offsetX, this.height);
+        }
+
+        this.ctx.closePath();
+        this.ctx.fill();
+        this.ctx.restore();
+      }
+
+      drawGround() {
+        this.ctx.save();
+        const groundY = this.height - 60;
+
+        const groundGrad = this.ctx.createLinearGradient(0, groundY, 0, this.height);
+        groundGrad.addColorStop(0, '#123524');
+        groundGrad.addColorStop(1, '#07120E');
+
+        this.ctx.fillStyle = groundGrad;
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, this.height);
+        this.ctx.lineTo(0, groundY + 15);
+        this.ctx.quadraticCurveTo(this.width * 0.5, groundY - 20, this.width, groundY + 10);
+        this.ctx.lineTo(this.width, this.height);
+        this.ctx.closePath();
+        this.ctx.fill();
+        this.ctx.restore();
+      }
+
+      drawGrass() {
+        this.ctx.save();
+        this.ctx.strokeStyle = '#1F5B3D';
+        this.ctx.lineWidth = 2;
+        this.ctx.lineCap = 'round';
+
+        const time = performance.now() * 0.002;
+        const groundY = this.height - 50;
+
+        for (let blade of this.grassBlades) {
+          const sway = Math.sin(time + blade.swayOffset) * 12;
+          this.ctx.beginPath();
+          this.ctx.moveTo(blade.x, groundY);
+          this.ctx.quadraticCurveTo(blade.x, groundY - blade.height / 2, blade.x + sway, groundY - blade.height);
+          this.ctx.stroke();
+        }
+        this.ctx.restore();
+      }
+    }
+
+    /* ===================================================================
+     * 6. UI CONTROLLER & EVENT LISTENERS
+     * =================================================================== */
+    class HUDController {
+      constructor() {
+        this.cursor = document.getElementById('custom-cursor');
+        this.hudEmotion = document.getElementById('hud-emotion');
+        this.hudStage = document.getElementById('hud-stage');
+        this.hudProgressBar = document.getElementById('hud-progress-bar');
+
+        this.debugPanel = document.getElementById('debug-panel');
+        this.debugFps = document.getElementById('debug-fps');
+        this.debugSpeed = document.getElementById('debug-speed');
+        this.debugSpeedBar = document.getElementById('debug-speed-bar');
+        this.debugCooldown = document.getElementById('debug-cooldown');
+        this.debugEmotion = document.getElementById('debug-emotion');
+        this.debugStage = document.getElementById('debug-stage');
+        this.debugMushrooms = document.getElementById('debug-mushrooms');
+        this.debugParticles = document.getElementById('debug-particles');
+
+        this.readmeModal = document.getElementById('readme-modal');
+
+        this.frameCount = 0;
+        this.fps = 60;
+        this.lastFpsCalc = performance.now();
+
+        this.bindEvents();
+      }
+
+      bindEvents() {
+        // Audio Entry Unlock
+        const enterBtn = document.getElementById('enter-btn');
+        const overlay = document.getElementById('audio-overlay');
+        enterBtn.addEventListener('click', () => {
+          audio.init();
+          overlay.classList.add('hidden-overlay');
+        });
+
+        // Debug Manual Reset Trigger
+        const debugResetBtn = document.getElementById('debug-reset-btn');
+        if (debugResetBtn) {
+          debugResetBtn.addEventListener('click', () => interaction.resetForest());
+        }
+
+        // Audio Mute Toggle
+        const audioBtn = document.getElementById('audio-toggle-btn');
+        const iconOn = document.getElementById('audio-icon-on');
+        const iconOff = document.getElementById('audio-icon-off');
+        audioBtn.addEventListener('click', () => {
+          const muted = audio.toggleMute();
+          iconOn.classList.toggle('hidden', muted);
+          iconOff.classList.toggle('hidden', !muted);
+        });
+
+        // Debug Panel Toggle
+        const debugBtn = document.getElementById('debug-toggle-btn');
+        const toggleDebug = () => this.debugPanel.classList.toggle('hidden');
+        debugBtn.addEventListener('click', toggleDebug);
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'd' || e.key === 'D') toggleDebug();
+        });
+
+        document.getElementById('debug-step-btn').addEventListener('click', () => {
+          if (interaction.growthStage < 6) interaction.growthStage++;
+        });
+
+        // Readme Modal Toggle
+        const readmeBtn = document.getElementById('readme-btn');
+        const readmeClose = document.getElementById('readme-close');
+        
+        const openReadme = () => this.readmeModal.classList.remove('opacity-0', 'pointer-events-none');
+        const closeReadme = () => this.readmeModal.classList.add('opacity-0', 'pointer-events-none');
+
+        readmeBtn.addEventListener('click', openReadme);
+        readmeClose.addEventListener('click', closeReadme);
+        this.readmeModal.addEventListener('click', (e) => {
+          if (e.target === this.readmeModal) closeReadme();
+        });
+      }
+
+      update(dt) {
+        if (this.cursor) {
+          this.cursor.style.left = `${interaction.x}px`;
+          this.cursor.style.top = `${interaction.y}px`;
+
+          if (interaction.isCalm) {
+            this.cursor.className = 'calm';
+          } else if (interaction.velocity > CONFIG.FAST_SPEED_THRESHOLD) {
+            this.cursor.className = 'fast';
+          } else {
+            this.cursor.className = '';
+          }
+        }
+
+        this.frameCount++;
+        const now = performance.now();
+        if (now - this.lastFpsCalc >= 1000) {
+          this.fps = Math.round((this.frameCount * 1000) / (now - this.lastFpsCalc));
+          this.frameCount = 0;
+          this.lastFpsCalc = now;
+        }
+
+        if (this.hudEmotion) this.hudEmotion.textContent = interaction.forestEmotion;
+        if (this.hudStage) this.hudStage.textContent = `${interaction.growthStage} / 6`;
+        if (this.hudProgressBar) {
+          const totalProgress = ((interaction.growthStage + interaction.calmProgress) / 6) * 100;
+          this.hudProgressBar.style.width = `${Math.min(100, totalProgress)}%`;
+        }
+
+        if (!this.debugPanel.classList.contains('hidden')) {
+          if (this.debugFps) this.debugFps.textContent = this.fps;
+          if (this.debugSpeed) this.debugSpeed.textContent = `${interaction.velocity.toFixed(2)} px/ms`;
+          
+          if (this.debugSpeedBar) {
+            const speedPct = Math.min(100, (interaction.velocity / 1.0) * 100);
+            this.debugSpeedBar.style.width = `${speedPct}%`;
+            this.debugSpeedBar.className = `h-full ${interaction.velocity < CONFIG.CALM_SPEED_THRESHOLD ? 'bg-forestGlow' : 'bg-red-500'}`;
+          }
+
+          if (this.debugCooldown) {
+            const remaining = Math.max(0, (CONFIG.CALM_COOLDOWN_TIME * (1 - interaction.calmProgress)) / 1000);
+            this.debugCooldown.textContent = `${remaining.toFixed(2)}s`;
+          }
+
+          if (this.debugEmotion) this.debugEmotion.textContent = interaction.forestEmotion;
+          if (this.debugStage) this.debugStage.textContent = `${interaction.growthStage} / 6`;
+          if (this.debugMushrooms) this.debugMushrooms.textContent = renderer ? renderer.mushrooms.filter(m => m.growthFactor > 0.05).length : 0;
+          if (this.debugParticles) this.debugParticles.textContent = particleEngine.particles.length;
+        }
+      }
+    }
+
+    /* ===================================================================
+     * 7. MAIN INITIALIZATION LOOP
+     * =================================================================== */
+    let renderer = null;
+    let hud = null;
+    let lastFrameTime = performance.now();
+
+    window.onload = function() {
+      const canvas = document.getElementById('forestCanvas');
+      renderer = new SceneRenderer(canvas);
+      hud = new HUDController();
+
+      function animateLoop(now) {
+        const dt = Math.min(50, now - lastFrameTime);
+        lastFrameTime = now;
+
+        interaction.update(dt);
+        renderer.render(dt);
+        hud.update(dt);
+
+        requestAnimationFrame(animateLoop);
+      }
+
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
